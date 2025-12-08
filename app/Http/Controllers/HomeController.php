@@ -2,7 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PerfilBienestarRequest;
+use App\Models\PerfilBienestarEstudiantil;
+use App\Services\OpenAIService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class HomeController extends Controller
 {
@@ -11,23 +16,44 @@ class HomeController extends Controller
      */
     public function index()
     {
-        return view('home.index');
+        $perfil =  PerfilBienestarEstudiantil::where('user_id', Auth::user()->id)->first();
+        return view('home.index', compact('perfil'));
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Guardar desde WEB.
      */
-    public function create()
+    public function store(PerfilBienestarRequest $request)
     {
-        //
+        try {
+            PerfilBienestarEstudiantil::updateOrInsert(
+                [
+                    'user_id' => Auth::user()->id
+                ],
+                ['user_id' => Auth::user()->id, $request->validated()]
+            );
+        } catch (\Throwable $th) {
+            Log::error($th->getMessage());
+        }
+
+        return back()->with('success', 'Perfil registrado correctamente.');
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Guardar desde API.
      */
-    public function store(Request $request)
+    public function apiStore(PerfilBienestarRequest $request)
     {
-        //
+        $perfil = PerfilBienestarEstudiantil::updateOrInsert(
+            [
+                'user_id' => Auth::user()->id
+            ],
+            ['user_id' => Auth::user()->id, $request->validated()]
+        );
+        return response()->json([
+            'message' => 'Perfil registrado exitosamente',
+            'data' => $perfil
+        ], 201);
     }
 
     /**
@@ -38,6 +64,15 @@ class HomeController extends Controller
         return view('home.chat_openia');
     }
 
+    public function enviar(Request $request, OpenAIService $openai)
+    {
+        $respuesta = $openai->chat($request->mensaje);
+
+        return view('home.chat_openia', [
+            'respuesta' => $respuesta,
+            'pregunta'  => $request->mensaje
+        ]);
+    }
     /**
      * Show the form for editing the specified resource.
      */

@@ -3,6 +3,7 @@
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\WhatsAppController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PerfilBienestarController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -10,8 +11,13 @@ Route::get('/', function () {
 
 Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified'])
     ->group(function () {
+
+        Route::get('/bienestar/form', [PerfilBienestarController::class, 'index']);
+        Route::post('/bienestar/form', [PerfilBienestarController::class, 'store'])->name('bienestar.store');
+
         Route::get('/dashboard', [HomeController::class, 'index'])->name('dashboard');
         Route::get('/chat-openia', [HomeController::class, 'chat'])->name('chat');
+        Route::post('/chat-openia', [HomeController::class, 'enviar'])->name('chat.enviar');
     });
 
 
